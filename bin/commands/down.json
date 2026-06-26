@@ -1,0 +1,36 @@
+{
+  "trigger_alias": "down",
+  "description": "Comando adaptativo para descargas del sistema.",
+  "execution_template": "echo '⚠️ Invocaste el comando raíz down. Especifica una intención como música o video.'",
+  "sub_commands": [
+    {
+      "name": "musica",
+      "description": "Subcomando para descargar canciones mediante yt-dlp.",
+      "execution_template": "echo '🎵 Descargando adaptativamente el último álbum de: {artista} en formato {formato}...'",
+      "arguments": [
+        {
+          "name": "artista",
+          "value": "",
+          "is_required": true
+        },
+        {
+          "name": "formato",
+          "value": "mp3",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "video",
+      "description": "Subcomando para descargar videos en alta definición.",
+      "execution_template": "echo '🎥 Descargando video desde la URL: {url}...'",
+      "arguments": [
+        {
+          "name": "url",
+          "value": "",
+          "is_required": true
+        }
+      ]
+    }
+  ]
+}

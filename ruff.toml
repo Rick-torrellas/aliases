@@ -1,0 +1,36 @@
+# Longitud máxima de línea
+line-length = 130
+
+[lint]
+# Selecciona las reglas a aplicar (pycodestyle, Pyflakes, isort)
+select = [
+    "I",   # Import sorting
+    "E",   # Pycodestyle errors
+    "W",   # Pycodestyle warnings
+    "F",   # Pyflakes
+    "UP",  # pyupgrade
+]
+ignore = [
+    "E501",  # Líneas muy largas (opcional)
+]
+
+# Excluir archivos
+exclude = [
+    ".git",
+    "__pycache__",
+    "build",
+    "dist",
+    "*.pyc",
+]
+
+# Configuración de ordenamiento de imports
+[lint.isort]
+known-first-party = ["src"]  # Tus módulos locales
+combine-as-imports = true
+force-single-line = false
+
+[format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"

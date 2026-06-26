@@ -1,0 +1,24 @@
+{
+  "trigger_alias": "test",
+  "description": "Comando de prueba para validar el sistema adaptativo.",
+  "execution_template": "echo '⚠️ Ejecutaste el comando raíz de prueba. Intenta usando el subcomando de entorno.'",
+  "sub_commands": [
+    {
+      "name": "entorno",
+      "description": "Subcomando para verificar variables de entorno o estado rápido.",
+      "execution_template": "echo '🔍 Validando entorno adaptativo para el usuario: {usuario} en modo: {modo}...'",
+      "arguments": [
+        {
+          "name": "usuario",
+          "value": "",
+          "is_required": true
+        },
+        {
+          "name": "modo",
+          "value": "debug",
+          "is_required": false
+        }
+      ]
+    }
+  ]
+}
