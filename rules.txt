@@ -1,8 +1,0 @@
-
-El propósito de la aplicación es interpretar intenciones del usuario en la terminal y ejecutarlas de forma adaptativa.
-
-la idea es ejecutar un comando y este sea capaz de poder buscar lo que necesita para ejecutarse, buscando que le falta, o averiguar la intencion del usuario, por medio de preguntas o cualquier medio necesario.
-
-cada comando puede que tenga o no sub comandos - por ejemplo descargar, descargar musica, descargar video, etc
-
-la implementacion por defecto sera aliases en el shell o funciones que hagan las veces de aliases.

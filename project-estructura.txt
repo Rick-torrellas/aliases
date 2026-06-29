@@ -1,0 +1,6 @@
+src/domain/
+├── aggregates/
+├── domainEvents/
+├── domainExceptions/
+├── domainServices/
+└── valueObjects/

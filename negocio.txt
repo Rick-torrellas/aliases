@@ -1,0 +1,104 @@
+
+El propósito de la aplicación es tener un grupo de comandos conocidos que ejecuten scripts. dichos comandos estaran en lenguaje natural pero resumido. ejemplo descargar - crear - mover - copiar - cerrar - escuchar. y estos ejecutan scripts, el sistema tendra alias para esos comandos en otros idiomas.
+
+ 1. Fase de Entrada y Normalización (El Embudo Central)
+
+Toda cadena de texto ingresada al sistema pasa por un único punto de entrada para eliminar la ambigüedad de formato y aislar el entorno.
+
+[ Input Crudo ] ──> [ Normalizador (lowercase) ] ──> [ Tokenizador ] ──> [ Filtro de Idioma ]
+
+    Normalización Case-Insensitive: El string crudo se transforma por completo a minúsculas (input.toLowerCase()). Descargar, DESCARGAR y deScArGaR producen exactamente el mismo token: descargar.
+
+    Tokenización Basada en Espacios: La cadena se divide en un arreglo de palabras independientes (tokens), preservando los strings entrecomillados como un único token.
+
+    Aislamiento de Idioma (Diccionario Atómico): El sistema lee el archivo de configuración activo (ej. idioma: es). Durante esta sesión, el árbol de resolución solo mapeará las claves pertenecientes a ese idioma. Las colisiones con comandos nativos del sistema operativo (casi siempre en inglés) quedan mitigadas de raíz.
+
+2. Fase de Navegación del Árbol (Resolución de Comandos e Inferencia de Argumentos)
+
+Para soportar una profundidad infinita de subcomandos (comando -> subcomando -> sub-subcomando...), el sistema utiliza un Recorrido Guiado por el Estado de izquierda a derecha sobre los tokens.
+
+Input Tokens: [ descargar ] [ video ] [ streaming ] [ https://link.com ]
+                  │             │            │               │
+Árbol Estados:  (Nodo) ───>  (Nodo) ───>  (Nodo) ───> [¡No es un Nodo!]
+                                                             │
+                                                   ╔═════════╩═════════╗
+                                                   ║  FIN DE COMANDOS  ║
+                                                   ║  Comienzan los    ║
+                                                   ║  Argumentos Crudos║
+                                                   ╚═══════════════════╝
+
+    El Punto de Quiebre (Modo Argumento): El parser evalúa el primer token. Si coincide con una clave del árbol en el nivel actual, avanza a ese nodo hijo y evalúa el siguiente token. En el instante en que un token no coincide con ningún subcomando registrado en ese nivel, el sistema detiene la navegación del árbol. Ese token y todos los que están a su derecha se declaran oficialmente como Argumentos Crudos.
+
+    Manejo de Errores con Damerau-Levenshtein: Si un token no coincide exactamente pero la navegación del árbol aún no ha terminado, el sistema extrae únicamente la lista de nodos hijos legítimos en ese nivel.
+
+        Calcula la distancia de Levenshtein contra esa lista corta.
+
+        Si la distancia es menor o igual a 2 (ej. vido en vez de video), detiene el proceso y sugiere de forma inteligente: "¿Quisiste decir 'video'?".
+
+3. Fase del Parser Híbrido (Deducción y Contrato de Datos)
+
+Una vez que el sistema se encuentra en el nodo final del comando (ej. descargar video streaming), se activa el Contrato de Argumentos de ese script (un checklist de variables obligatorias y opcionales con sus respectivos tipos: URL, Ruta, Enum, Texto).
+
+Para rellenar este contrato sin importar el orden en que el usuario escribió los datos, el parser procesa los Argumentos Crudos usando un Sistema de Tres Prioridades:
+
+[ Argumentos Crudos ]
+          │
+          ├──> 1. Filtro Nombrado (Clave:Valor / --Flag) ──> Asignación Directa (Prioridad Alta)
+          │
+          ├──> 2. Filtro Deducido (Regex / Tipado)     ──> Asignación Semántica (Prioridad Media)
+          │
+          └──> 3. Filtro Posicional (Por Descarte)     ──> Asignación Secuencial (Prioridad Baja)
+
+El Flujo del Parser Híbrido:
+
+    Prioridad Alta (Filtro Nombrado): El sistema busca tokens con la sintaxis clave:valor o --clave valor. Extrae el valor y lo asigna directamente a la variable del contrato que coincida con la clave. Estos tokens se remueven de la lista de análisis.
+
+    Prioridad Media (Filtro Deducido): Con los tokens restantes, el sistema ejecuta pruebas de tipo analizando su estructura:
+
+        Si encaja con la Regex de una URL (http://...) -> Se asigna a la variable de tipo URL.
+
+        Si el string es una ruta válida en el disco (/home/user/...) -> Se asigna a la variable de tipo Ruta.
+
+        Si coincide con un set de opciones permitidas (mp4, mkv) -> Se asigna a la variable de tipo Enum.
+
+    Prioridad Baja (Filtro Posicional): Si quedan tokens sueltos que no pudieron ser deducidos por tipo, el sistema los asigna en orden de aparición a las variables de texto genérico que sigan vacías en el contrato.
+
+    Freno de Mano Interactivo: El parser hace un escaneo final del contrato. Si falta algún dato marcado como obligatorio, el sistema entra en modo interactivo bloqueando el shell y preguntando explícitamente vía stdin: "Falta el argumento obligatorio [destino], ¿te referías a X? [Escribe el valor]:".
+
+4. Fase del Guardián de Seguridad (Sanitización y Firmas)
+
+Ningún argumento o script toca el sistema operativo subyacente sin ser auditado por esta capa de aislamiento estricto.
+
+    🛑 Filtro de Inyección de Comandos (Shell Injection)
+
+    Todos los argumentos ya organizados y deducidos pasan por una función de escape drástica. Se prohíbe, remueve o escapa cualquier carácter especial de encadenamiento de procesos del shell: ;, &&, |, `, $().
+
+    Rutas Absolutas Validadas: El sistema expande y verifica que los ejecutables asignados a los comandos existan en rutas reales y seguras, impidiendo la ejecución de binarios huérfanos o secuestrados en el PATH.
+
+    Firmas de Verificación: Los scripts del sistema (tanto los nativos como los agregados por el usuario) se verifican contra un hash (SHA-256) registrado en las configuraciones. Si un script fue modificado externamente sin actualizar su firma, el sistema bloquea su ejecución por ciberseguridad.
+
+5. Fase de Almacenamiento y Extensibilidad (El Entorno Local)
+
+El sistema opera bajo los estándares de entornos Unix, centralizando su comportamiento en el directorio del usuario.
+
+    Ubicación: ~/.config/tu_app/
+
+    Estructura Jerárquica:
+
+        config.toon: Archivo maestro que define el idioma activo, los niveles de restricción de seguridad y las flags de validación.
+
+        commands/: Archivos de configuración que describen los contratos de argumentos y árboles de subcomandos.
+
+        scripts/: El repositorio local donde residen los scripts reales (.sh, .py, .bin) que el sistema invoca.
+
+    Reglas de No-Colisión: Al iniciar o modificar configuraciones, el sistema valida que ningún comando nuevo intente sobrescribir un comando por defecto del sistema o un binario crítico del sistema operativo. El bloqueo es absoluto, a menos que el archivo de configuración declare explícitamente la directiva override: true para ese nodo en específico.
+
+6. Fase de Integración con el Entorno (El Alias Nativo)
+
+El sistema se integra de forma transparente con la terminal del usuario para ofrecer una respuesta instantánea y autocompletado interactivo.
+
+    Comportamiento de Alias: El ejecutable principal se expone en el PATH global, permitiendo invocar la suite de comandos desde cualquier punto de la terminal.
+
+    Delegación de Autocompletado (Completion Scripts): La aplicación cuenta con la bandera interna mi_app --generate-completion. Al ser llamada (generalmente durante la instalación o actualización de configuraciones), analiza el árbol compilado del idioma activo y genera un script nativo de completado para el shell del usuario (Zsh, Bash, Fish).
+
+    Búsqueda Instantánea: Este script ligero se guarda en los directorios del sistema (ej. /usr/share/zsh/site-functions/). Cuando el usuario presiona Tab, el shell nativo despliega instantáneamente las sugerencias de comandos y subcomandos leyendo el mapa de claves optimizado, delegando el procesamiento pesado al binario de la aplicación solo cuando es estrictamente necesario.

@@ -1,0 +1,27 @@
+arquitectura hexagonal
+
+domain
+
+    entities
+    value objects
+    aggregates
+    domain events
+    domain exceptions
+    domain services
+
+application
+
+    driven ports
+    driving ports
+    use cases
+
+infrastructure
+
+    driven adapter
+    driving apdater
+
+configuration
+
+    dependencyInjectionWiring
+    frameworkConfiguration
+    portToAdapterBindings
